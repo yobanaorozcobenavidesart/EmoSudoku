@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku de Emociones</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            background-color: #000;
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+            width: 100%;
+            background-color: #000;
+            border-bottom: 2px solid #ff6f00;
+        }
+
+        h1 {
+            color: #ffa726;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 800px;
+            margin: 20px 0;
+            gap: 20px;
+        }
+
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .level-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .level-info div {
+            background-color: #222;
+            padding: 8px 15px;
+            border-radius: 5px;
+            border: 1px solid #ff6f00;
+            flex: 1;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .sudoku-board {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            gap: 1px;
+            background-color: #444;
+            border: 3px solid #ff6f00;
+            width: 150%;
+            max-width: 400px;
+            aspect-ratio: 1/1;
+        }
+
+        .cell {
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            border: 1px solid #333;
+        }
+
+        .cell img {
+            width: 50%;
+            height: 80%;
+            object-fit: contain;
+        }
+
+        .cell.fixed {
+            background-color: #111;
+        }
+
+        .cell.highlighted {
+            background-color: #2a2a2a;
+        }
+
+        .cell.selected {
+            background-color: #1a1a1a;
+            border: 2px solid #ffa726;
+        }
+
+        .cell.error {
+            animation: shake 0.5s;
+            background-color: #400000;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .emotion-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #111;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #ff6f00;
+            width: 100%;
+            max-width: 200px;
+        }
+
+        .emotion-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            width: 100%;
+        }
+
+        .emotion-btn {
+            background-color: #222;
+            border: 1px solid #ff6f00;
+            border-radius: 5px;
+            padding: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            aspect-ratio: 1/1;
+        }
+
+        .emotion-btn:hover {
+            background-color: #ff6f00;
+            transform: scale(1.05);
+        }
+
+        .emotion-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        button {
+            background-color: #ff6f00;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Times New Roman', serif;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background-color: #ff8f00;
+            box-shadow: 0 0 10px #ff6f00;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #000;
+            padding: 30px;
+            border-radius: 10px;
+            border: 3px solid #ff6f00;
+            text-align: center;
+            max-width: 90%;
+            width: 400px;
+        }
+
+        .modal h2 {
+            color: #ffa726;
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+
+        .modal p {
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .stars {
+            font-size: 2rem;
+            color: #ffd700;
+            margin: 15px 0;
+        }
+
+        .progress-container {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background-color: #222;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress {
+            height: 100%;
+            background-color: #ff6f00;
+            width: 0%;
+            transition: width 0.5s;
+        }
+
+        .how-to-play {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #111;
+            border-radius: 10px;
+            border: 1px solid #ff6f00;
+            width: 95%;
+            max-width: 800px;
+        }
+
+        .how-to-play h2 {
+            color: #ffa726;
+            text-align: center;
+        }
+
+        .how-to-play ol {
+            padding-left: 20px;
+        }
+
+        .how-to-play li {
+            margin-bottom: 10px;
+        }
+
+        footer {
+            background-color: #000;
+            color: #ccc;
+            padding: 30px 20px;
+            font-size: 0.8rem;
+            text-align: center;
+            line-height: 1.5;
+            border-top: 2px solid #ff6f00;
+            margin-top: 40px;
+            font-family: 'Times New Roman', serif;
+            width: 100%;
+        }
+
+        footer strong {
+            color: #fff;
+            font-weight: 700;
+        }
+
+        footer em {
+            color: #ffa726;
+            font-style: normal;
+            font-weight: 400;
+        }
+
+        footer a {
+            color: #F6BE00;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        .enlaces-footer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .enlaces-footer a {
+            white-space: nowrap;
+        }
+
+        .contador-visitas {
+            margin-top: 25px;
+        }
+
+        .contador-visitas img {
+            max-width: 100px;
+            opacity: 0.9;
+        }
+
+        .doi-badge img,
+        .cc-logo img {
+            vertical-align: middle;
+            height: 20px;
+            margin: 0 5px;
+        }
+
+        @media (max-width: 768px) {
+            .emotion-panel {
+                max-width: 100%;
+                order: 1;
+                margin-top: 20px;
+            }
+            
+            .game-area {
+                order: 0;
+            }
+            
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .emotion-selector {
+                grid-template-columns: repeat(5, 1fr);
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .emotion-selector {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .cell img {
+                width: 70%;
+                height: 70%;
+            }
+            
+            .level-info div {
+                min-width: 80px;
+                padding: 5px 8px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+    <h1>EmoSudoku</h1>
+    <p style="font-size: 1rem; color: #ccc; max-width: 800px; margin: 10px auto 0; text-align: center; line-height: 1.5;">
+        Un juego para ejercitar la memoria, la atención y la lógica, 
+        mientras fortaleces el reconocimiento y la gestión de las emociones.
+    </p>
+</header>
+
+
+    <div class="main-container">
+        <div class="game-area">
+            <div class="level-info">
+                <div>Nivel: <span id="current-level">1</span></div>
+                <div>Puntos: <span id="score">0</span></div>
+                <div>Tiempo: <span id="timer">00:00</span></div>
+            </div>
+
+            <div class="sudoku-board" id="board"></div>
+
+            <div class="controls">
+                <button id="check-btn">Verificar</button>
+                <button id="hint-btn">Pista</button>
+                <button id="new-game-btn">Nuevo Juego</button>
+            </div>
+        </div>
+
+        <div class="emotion-panel">
+            <h3>Emociones</h3>
+            <div class="emotion-selector" id="emotion-selector"></div>
+        </div>
+    </div>
+
+    <div class="how-to-play">
+        <h2>¿Cómo jugar?</h2>
+        <ol>
+            <li>Selecciona una casilla haciendo clic en ella.</li>
+            <li>Elige una emoción del panel lateral para colocarla en la casilla seleccionada.</li>
+            <li>Cada fila, columna y cuadro de 3x3 debe contener todas las emociones sin repetirse.</li>
+            <li>Las casillas con imágenes ya puestas no se pueden cambiar.</li>
+            <li>Completa todo el tablero correctamente para pasar al siguiente nivel.</li>
+        </ol>
+    </div>
+
+    <div class="modal" id="level-complete-modal">
+        <div class="modal-content">
+            <h2>¡Nivel Completado!</h2>
+            <div class="stars">★★★★★</div>
+            <p id="completion-message">¡Felicidades! Has completado el nivel 1.</p>
+            <p>Puntos ganados: <span id="points-earned">100</span></p>
+            <button id="next-level-btn">Siguiente Nivel</button>
+        </div>
+    </div>
+
+    <div class="modal" id="game-complete-modal">
+        <div class="modal-content">
+            <h2>¡Juego Completado!</h2>
+            <div class="stars">★★★★★</div>
+            <p>¡Felicidades! Has completado todos los niveles del Sudoku de Emociones.</p>
+            <p>Puntos totales: <span id="total-points">0</span></p>
+            <button id="play-again-btn">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <div class="progress-container">
+        <div>Progreso del juego:</div>
+        <div class="progress-bar">
+            <div class="progress" id="game-progress"></div>
+        </div>
+        <div>Nivel <span id="current-level-progress">1</span> de <span id="total-levels">6</span></div>
+    </div>
+
+    <footer>
+    © 2024-2025 — Herramientas del Proyecto de Investigación: <strong>*Emociones en el Aula*</strong><br>
+    Propuesta educativa y cultural creada por <strong>Yobana Orozco Benavides</strong>, Escritora | Docente | Gestora de proyectos artísticos y pedagógicos<br><br>
+    
+    <p style="font-size: 0.9rem; color: #ccc; max-width: 900px; margin: 0 auto; text-align: center; line-height: 1.4;">
+        Las imágenes utilizadas en este juego fueron tomadas del libro 
+        <a href="https://www.amazon.com/YOBANA-OROZCO-BENAVIDES-ebook/dp/B0FKBX5CWC?ref_=ast_author_mpb" target="_blank" style="color: #ffcc00;">
+            "WHAT DO I FEEL?"
+        </a>, creado por su autora Yobana Orozco Benavides.
+    </p>
+    <br>
+
+    Licencia: 
+    <em>Creative Commons Atribución-NoComercial 4.0 Internacional (CC BY-NC 4.0)</em>
+    <span class="cc-logo">
+        <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">
+            <img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="CC Logo">
+        </a>
+    </span>
+    <br>
+    Uso libre con fines educativos — <strong>prohibido uso comercial</strong><br><br>
+
+    Más información de la autora: 
+    <a href="https://yobanaorozcoartista.bio.link/" target="_blank" rel="noopener">yobanaorozcoartista.bio.link</a>
+
+    <div class="enlaces-footer">
+        <a href="https://orcid.org/0009-0002-9253-6429" target="_blank">ORCID</a>
+        <a href="https://www.webofscience.com/wos/?mode=Nextgen&path=%2Fwos%2Fauthor%2Frecord%2FLLM-9647-2024&IsProductCode=Yes&Init=Yes&DestApp=UA&Func=Frame&action=transfer&SrcApp=CR&SID=USW2EC0AFFb0eJYIUmqxKCgZWIVbn" target="_blank">Web of Science</a>
+        <a href="https://account.ncbi.nlm.nih.gov/?back_url=https%3A%2F%2Fwww.ncbi.nlm.nih.gov%2Fmyncbi%2F" target="_blank">NCBI</a>
+        <a href="https://es.slideshare.net/YOBANAOROZCO" target="_blank">SlideShare</a>
+        <a href="https://hq.ssrn.com/login/authentication.cfm?rectype=edit&perinf=y&partid=7786766" target="_blank">SSRN</a>
+        <a href="https://www.researchgate.net/" target="_blank">ResearchGate</a>
+        <a href="https://scholar.google.com/citations?user=M5d3RAsAAAAJ&hl=es" target="_blank">Google Scholar</a>
+        <a href="https://siise.bibliotecanacional.gov.co/siise/Login?ReturnUrl=%2fsiise%2fSeleccionAdquisiciones%2fSolicitudISSN%2fIndex" target="_blank">SIISE</a>
+        <a href="https://scientificrc.org/index.php/src/login?source=%2Findex.php%2Fsrc%2Fsubmission%2Fwizard" target="_blank">Scientific RC</a>
+        <a href="https://www.openaire.eu/annual-reports" target="_blank">OpenAIRE</a>
+        <a href="https://zenodo.org/" target="_blank">Zenodo</a>
+        <a href="https://sso.anii.org.uy/oxauth/login.htm" target="_blank">ANII</a>
+        <a href="https://rizoma.conahcyt.mx/acerca-de-mi/mi-perfil" target="_blank">Rizoma CONAHCYT</a>
+        <a href="https://papersubmission.scirp.org/paper/showAddPaper" target="_blank">SCIRP Submission</a>
+        <a href="https://utolima.academia.edu/YOBANAOROZCOBENAVIDES" target="_blank">Academia.edu</a>
+        <a href="https://www.studocu.com/co/user/yobana-orozco-benavides/15382735?origin=user-menu" target="_blank">Studocu</a>
+        <a href="https://www.calameo.com/accounts/7997056" target="_blank">Calameo</a>
+        <a href="https://www.amazon.com.mx/stores/YOBANA-OROZCO-BENAVIDES/author/B0CZG5RS1T?ref=ap_rdr&isDramIntegrated=true&shoppingPortalEnabled=true" target="_blank">Amazon</a>
+    </div>
+
+    <div style="margin-top: 20px; font-size: 1.1em; color: #FFFFFF;">
+        <strong>Depósito Digital Legal:</strong> DD-034367 — Registrado en la Biblioteca Nacional de Colombia<br>
+        Consulta oficial en: 
+        <a href="https://siise.bibliotecanacional.gov.co/" target="_blank" rel="noopener">SIISE</a>
+    </div>
+</footer>
+
+
+    <script>
+        // Emociones con sus imágenes
+        const emotions = [
+            { name: "feliz", img: "https://i.postimg.cc/PN2F4B24/10.jpg" },
+            { name: "triste", img: "https://i.postimg.cc/w7M4b0rd/11.jpg" },
+            { name: "enojado", img: "https://i.postimg.cc/FYJWh1mW/12.jpg" },
+            { name: "sorprendido", img: "https://i.postimg.cc/HJw67Krb/13.jpg" },
+            { name: "asustado", img: "https://i.postimg.cc/WFsXmnZC/14.jpg" },
+            { name: "amoroso", img: "https://i.postimg.cc/s1DTvTsZ/15.jpg" },
+            { name: "confundido", img: "https://i.postimg.cc/7fZjrxfd/3.jpg" },
+            { name: "aburrido", img: "https://i.postimg.cc/RNpyMjtF/4.jpg" },
+            { name: "emocionado", img: "https://i.postimg.cc/nMZ6TKZH/5.jpg" }
+        ];
+
+        // Niveles del juego (de fácil a difícil)
+        const levels = [
+            { name: "Fácil", size: 4, emotions: 4, fixedCells: 8, points: 100 }, // 4x4 con 4 emociones
+            { name: "Principiante", size: 6, emotions: 6, fixedCells: 12, points: 200 }, // 6x6 con 6 emociones
+            { name: "Intermedio", size: 9, emotions: 6, fixedCells: 25, points: 300 }, // 9x9 con 6 emociones
+            { name: "Avanzado", size: 9, emotions: 9, fixedCells: 30, points: 400 }, // 9x9 con 9 emociones
+            { name: "Experto", size: 9, emotions: 9, fixedCells: 25, points: 500 }, // 9x9 con menos pistas
+            { name: "Maestro", size: 9, emotions: 9, fixedCells: 20, points: 600 } // 9x9 con muy pocas pistas
+        ];
+
+        // Variables del juego
+        let currentLevel = 0;
+        let score = 0;
+        let time = 0;
+        let timerInterval;
+        let selectedCell = null;
+        let board = [];
+        let solution = [];
+        let currentEmotions = [];
+
+        // Elementos del DOM
+        const boardElement = document.getElementById('board');
+        const currentLevelElement = document.getElementById('current-level');
+        const scoreElement = document.getElementById('score');
+        const timerElement = document.getElementById('timer');
+        const emotionSelectorElement = document.getElementById('emotion-selector');
+        const checkBtn = document.getElementById('check-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const newGameBtn = document.getElementById('new-game-btn');
+        const levelCompleteModal = document.getElementById('level-complete-modal');
+        const gameCompleteModal = document.getElementById('game-complete-modal');
+        const nextLevelBtn = document.getElementById('next-level-btn');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const completionMessage = document.getElementById('completion-message');
+        const pointsEarned = document.getElementById('points-earned');
+        const totalPoints = document.getElementById('total-points');
+        const gameProgress = document.getElementById('game-progress');
+        const currentLevelProgress = document.getElementById('current-level-progress');
+        const totalLevels = document.getElementById('total-levels');
+
+        // Inicializar el juego
+        function initGame() {
+            totalLevels.textContent = levels.length;
+            createEmotionSelector();
+            startNewGame();
+            startTimer();
+        }
+
+        // Crear el selector de emociones
+        function createEmotionSelector() {
+            emotionSelectorElement.innerHTML = '';
+            currentEmotions = emotions.slice(0, levels[currentLevel].emotions);
+            
+            currentEmotions.forEach((emotion, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'emotion-btn';
+                btn.innerHTML = `<img src="${emotion.img}" alt="${emotion.name}" title="${emotion.name}">`;
+                btn.addEventListener('click', () => selectEmotion(index));
+                emotionSelectorElement.appendChild(btn);
+            });
+        }
+
+        // Seleccionar una emoción
+        function selectEmotion(emotionIndex) {
+            if (selectedCell && !selectedCell.classList.contains('fixed')) {
+                const row = parseInt(selectedCell.dataset.row);
+                const col = parseInt(selectedCell.dataset.col);
+                
+                // Verificar si la emoción ya está en la fila, columna o cuadro
+                if (isValidMove(row, col, emotionIndex)) {
+                    selectedCell.innerHTML = `<img src="${currentEmotions[emotionIndex].img}" alt="${currentEmotions[emotionIndex].name}">`;
+                    board[row][col] = emotionIndex + 1;
+                    selectedCell.classList.remove('selected');
+                    selectedCell = null;
+                    
+                    // Verificar si el juego está completo
+                    if (isBoardComplete()) {
+                        completeLevel();
+                    }
+                } else {
+                    selectedCell.classList.add('error');
+                    setTimeout(() => {
+                        selectedCell.classList.remove('error');
+                    }, 500);
+                }
+            }
+        }
+
+        // Verificar si un movimiento es válido
+        function isValidMove(row, col, emotionIndex) {
+            const value = emotionIndex + 1;
+            
+            // Verificar fila
+            for (let i = 0; i < levels[currentLevel].size; i++) {
+                if (board[row][i] === value && i !== col) return false;
+            }
+            
+            // Verificar columna
+            for (let i = 0; i < levels[currentLevel].size; i++) {
+                if (board[i][col] === value && i !== row) return false;
+            }
+            
+            // Verificar cuadro (solo para niveles 9x9)
+            if (levels[currentLevel].size === 9) {
+                const boxRow = Math.floor(row / 3) * 3;
+                const boxCol = Math.floor(col / 3) * 3;
+                
+                for (let i = boxRow; i < boxRow + 3; i++) {
+                    for (let j = boxCol; j < boxCol + 3; j++) {
+                        if (board[i][j] === value && i !== row && j !== col) return false;
+                    }
+                }
+            }
+            
+            return true;
+        }
+
+        // Verificar si el tablero está completo
+        function isBoardComplete() {
+            for (let i = 0; i < levels[currentLevel].size; i++) {
+                for (let j = 0; j < levels[currentLevel].size; j++) {
+                    if (board[i][j] === 0) return false;
+                }
+            }
+            return true;
+        }
+
+        // Completar nivel
+        function completeLevel() {
+            clearInterval(timerInterval);
+            
+            // Calcular puntos basados en el tiempo
+            const timeBonus = Math.max(0, 500 - time);
+            const levelPoints = levels[currentLevel].points + timeBonus;
+            score += levelPoints;
+            scoreElement.textContent = score;
+            
+            // Mostrar modal de nivel completado
+            completionMessage.textContent = `¡Felicidades! Has completado el nivel ${currentLevel + 1} (${levels[currentLevel].name}).`;
+            pointsEarned.textContent = levelPoints;
+            levelCompleteModal.style.display = 'flex';
+            
+            // Actualizar progreso
+            updateProgress();
+        }
+
+        // Actualizar barra de progreso
+        function updateProgress() {
+            const progress = ((currentLevel + 1) / levels.length) * 100;
+            gameProgress.style.width = `${progress}%`;
+            currentLevelProgress.textContent = currentLevel + 1;
+        }
+
+        // Pasar al siguiente nivel
+        function nextLevel() {
+            levelCompleteModal.style.display = 'none';
+            currentLevel++;
+            
+            if (currentLevel < levels.length) {
+                currentLevelElement.textContent = currentLevel + 1;
+                startNewGame();
+                startTimer();
+            } else {
+                // Juego completado
+                totalPoints.textContent = score;
+                gameCompleteModal.style.display = 'flex';
+            }
+        }
+
+        // Volver a jugar
+        function playAgain() {
+            gameCompleteModal.style.display = 'none';
+            currentLevel = 0;
+            score = 0;
+            scoreElement.textContent = score;
+            currentLevelElement.textContent = currentLevel + 1;
+            startNewGame();
+            startTimer();
+        }
+
+        // Iniciar nuevo juego
+        function startNewGame() {
+            // Detener temporizador anterior
+            clearInterval(timerInterval);
+            time = 0;
+            updateTimerDisplay();
+            
+            // Crear nuevo selector de emociones
+            createEmotionSelector();
+            
+            // Generar nuevo tablero
+            generateBoard();
+            
+            // Limpiar tablero anterior
+            boardElement.innerHTML = '';
+            selectedCell = null;
+            
+            // Crear celdas del tablero
+            for (let i = 0; i < levels[currentLevel].size; i++) {
+                for (let j = 0; j < levels[currentLevel].size; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+                    
+                    if (board[i][j] !== 0) {
+                        cell.classList.add('fixed');
+                        const emotionIndex = board[i][j] - 1;
+                        cell.innerHTML = `<img src="${currentEmotions[emotionIndex].img}" alt="${currentEmotions[emotionIndex].name}">`;
+                    }
+                    
+                    cell.addEventListener('click', () => selectCell(cell, i, j));
+                    boardElement.appendChild(cell);
+                }
+            }
+            
+            // Establecer el tamaño del tablero
+            boardElement.style.gridTemplateColumns = `repeat(${levels[currentLevel].size}, 1fr)`;
+            boardElement.style.gridTemplateRows = `repeat(${levels[currentLevel].size}, 1fr)`;
+        }
+
+        // Seleccionar una celda
+        function selectCell(cell, row, col) {
+            // Deseleccionar celda anterior
+            if (selectedCell) {
+                selectedCell.classList.remove('selected');
+                selectedCell.classList.remove('highlighted');
+            }
+            
+            // Seleccionar nueva celda si no es fija
+            if (!cell.classList.contains('fixed')) {
+                selectedCell = cell;
+                cell.classList.add('selected');
+                
+                // Resaltar fila, columna y cuadro
+                highlightRelatedCells(row, col);
+            }
+        }
+
+        // Resaltar celdas relacionadas
+        function highlightRelatedCells(row, col) {
+            // Quitar resaltado anterior
+            document.querySelectorAll('.highlighted').forEach(cell => {
+                cell.classList.remove('highlighted');
+            });
+            
+            // Resaltar fila
+            for (let i = 0; i < levels[currentLevel].size; i++) {
+                const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${i}"]`);
+                if (cell !== selectedCell) cell.classList.add('highlighted');
+            }
+            
+            // Resaltar columna
+            for (let i = 0; i < levels[currentLevel].size; i++) {
+                const cell = document.querySelector(`.cell[data-row="${i}"][data-col="${col}"]`);
+                if (cell !== selectedCell) cell.classList.add('highlighted');
+            }
+            
+            // Resaltar cuadro (solo para 9x9)
+            if (levels[currentLevel].size === 9) {
+                const boxRow = Math.floor(row / 3) * 3;
+                const boxCol = Math.floor(col / 3) * 3;
+                
+                for (let i = boxRow; i < boxRow + 3; i++) {
+                    for (let j = boxCol; j < boxCol + 3; j++) {
+                        const cell = document.querySelector(`.cell[data-row="${i}"][data-col="${j}"]`);
+                        if (cell !== selectedCell) cell.classList.add('highlighted');
+                    }
+                }
+            }
+        }
+
+        // Generar un tablero de Sudoku
+        function generateBoard() {
+            const size = levels[currentLevel].size;
+            const fixedCells = levels[currentLevel].fixedCells;
+            
+            // Inicializar tablero vacío
+            board = Array(size).fill().map(() => Array(size).fill(0));
+            solution = Array(size).fill().map(() => Array(size).fill(0));
+            
+            // Generar solución válida
+            generateSolution(solution, 0, 0);
+            
+            // Copiar solución al tablero
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    board[i][j] = solution[i][j];
+                }
+            }
+            
+            // Eliminar celdas para crear el puzzle
+            let cellsToRemove = size * size - fixedCells;
+            while (cellsToRemove > 0) {
+                const row = Math.floor(Math.random() * size);
+                const col = Math.floor(Math.random() * size);
+                
+                if (board[row][col] !== 0) {
+                    board[row][col] = 0;
+                    cellsToRemove--;
+                }
+            }
+        }
+
+        // Generar solución válida (backtracking)
+        function generateSolution(grid, row, col) {
+            const size = levels[currentLevel].size;
+            const emotionsCount = levels[currentLevel].emotions;
+            
+            if (row === size - 1 && col === size) return true;
+            
+            if (col === size) {
+                row++;
+                col = 0;
+            }
+            
+            if (grid[row][col] !== 0) {
+                return generateSolution(grid, row, col + 1);
+            }
+            
+            // Mezclar números para mayor variedad
+            const numbers = Array.from({length: emotionsCount}, (_, i) => i + 1);
+            shuffleArray(numbers);
+            
+            for (let num of numbers) {
+                if (isSafe(grid, row, col, num)) {
+                    grid[row][col] = num;
+                    
+                    if (generateSolution(grid, row, col + 1)) {
+                        return true;
+                    }
+                    
+                    grid[row][col] = 0;
+                }
+            }
+            
+            return false;
+        }
+
+        // Verificar si un número es seguro en una posición
+        function isSafe(grid, row, col, num) {
+            const size = levels[currentLevel].size;
+            
+            // Verificar fila
+            for (let i = 0; i < size; i++) {
+                if (grid[row][i] === num) return false;
+            }
+            
+            // Verificar columna
+            for (let i = 0; i < size; i++) {
+                if (grid[i][col] === num) return false;
+            }
+            
+            // Verificar cuadro (solo para 9x9)
+            if (size === 9) {
+                const boxRow = Math.floor(row / 3) * 3;
+                const boxCol = Math.floor(col / 3) * 3;
+                
+                for (let i = boxRow; i < boxRow + 3; i++) {
+                    for (let j = boxCol; j < boxCol + 3; j++) {
+                        if (grid[i][j] === num) return false;
+                    }
+                }
+            }
+            
+            return true;
+        }
+
+        // Mezclar array (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Verificar solución
+        function checkSolution() {
+            let correct = true;
+            
+            for (let i = 0; i < levels[currentLevel].size; i++) {
+                for (let j = 0; j < levels[currentLevel].size; j++) {
+                    if (board[i][j] !== solution[i][j]) {
+                        correct = false;
+                        const cell = document.querySelector(`.cell[data-row="${i}"][data-col="${j}"]`);
+                        cell.classList.add('error');
+                        setTimeout(() => {
+                            cell.classList.remove('error');
+                        }, 1000);
+                    }
+                }
+            }
+            
+            if (correct) {
+                completeLevel();
+            } else {
+                alert("Hay errores en tu solución. Las celdas incorrectas parpadearán en rojo.");
+            }
+        }
+
+        // Dar pista
+        function giveHint() {
+            if (selectedCell && !selectedCell.classList.contains('fixed')) {
+                const row = parseInt(selectedCell.dataset.row);
+                const col = parseInt(selectedCell.dataset.col);
+                
+                selectedCell.innerHTML = `<img src="${currentEmotions[solution[row][col] - 1].img}" alt="${currentEmotions[solution[row][col] - 1].name}">`;
+                board[row][col] = solution[row][col];
+                selectedCell.classList.remove('selected');
+                selectedCell = null;
+                
+                // Verificar si el juego está completo
+                if (isBoardComplete()) {
+                    completeLevel();
+                }
+            } else {
+                alert("Selecciona una celda vacía para recibir una pista.");
+            }
+        }
+
+        // Iniciar temporizador
+        function startTimer() {
+            time = 0;
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                time++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        // Actualizar display del temporizador
+        function updateTimerDisplay() {
+            const minutes = Math.floor(time / 60);
+            const seconds = time % 60;
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Event listeners
+        checkBtn.addEventListener('click', checkSolution);
+        hintBtn.addEventListener('click', giveHint);
+        newGameBtn.addEventListener('click', startNewGame);
+        nextLevelBtn.addEventListener('click', nextLevel);
+        playAgainBtn.addEventListener('click', playAgain);
+
+        // Iniciar el juego al cargar la página
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
